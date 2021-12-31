@@ -14,18 +14,18 @@
         }
     ],
     "require": {
-        "php": ">=5.4.0",
-        "symfony/process": ">=2.2"
+        "php": ">=7.3",
+        "symfony/process": "^4.2||^5.0"
     },
     "require-dev": {
-        "symfony/filesystem": ">=2.2",
-        "phpunit/phpunit": "~4.0",
-        "mockery/mockery": "~0.9"
+        "symfony/filesystem": "^5.0",
+        "phpunit/phpunit": "^9.5.10",
+        "mockery/mockery": "^1.4.4"
     },
     "minimum-stability": "stable",
     "autoload": {
-        "psr-4": {
-            "Gitter\\": "lib/Gitter"
+        "psr-0": {
+            "Gitter": "lib/"
         }
     }
 }
