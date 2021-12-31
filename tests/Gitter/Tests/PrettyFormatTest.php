@@ -3,8 +3,9 @@
 namespace Gitter\Tests;
 
 use Gitter\PrettyFormat;
+use PHPUnit\Framework\TestCase;
 
-class PrettyFormatTest extends \PHPUnit_Framework_TestCase
+class PrettyFormatTest extends TestCase
 {
     /**
      * @dataProvider dataForTestIsParsingPrettyXMLFormat
@@ -38,11 +39,10 @@ class PrettyFormatTest extends \PHPUnit_Framework_TestCase
         );
     }
 
-    /**
-     * @expectedException RuntimeException
-     */
     public function testIsNotParsingWithoutData()
     {
+        $this->expectException(\RuntimeException::class);
+
         $format = new PrettyFormat;
         $format->parse('');
     }

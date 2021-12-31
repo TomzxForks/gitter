@@ -69,7 +69,6 @@ class Repository
      * Get a git configuration variable
      *
      * @param string $key Configuration key
-     * @return string
      */
     public function getConfig($key)
     {
@@ -83,7 +82,6 @@ class Repository
      *
      * @param string $key   Configuration key
      * @param string $value Configuration value
-     * @return $this
      */
     public function setConfig($key, $value)
     {
@@ -131,7 +129,6 @@ class Repository
      * Add untracked files
      *
      * @param mixed $files Files to be added to the repository
-     * @return $this
      */
     public function add($files = '.')
     {
@@ -160,7 +157,6 @@ class Repository
      * Commit changes to the repository
      *
      * @param string $message Description of the changes made
-     * @return $this
      */
     public function commit($message)
     {
@@ -173,7 +169,6 @@ class Repository
      * Checkout a branch
      *
      * @param string $branch Branch to be checked out
-     * @return $this
      */
     public function checkout($branch)
     {
@@ -197,7 +192,6 @@ class Repository
      *
      * @param string $repository Repository to be pushed
      * @param string $refspec    Refspec for the push
-     * @return $this
      */
     public function push($repository = null, $refspec = null)
     {
@@ -250,9 +244,11 @@ class Repository
         // Since we've stripped whitespace, the result "* (detached from "
         // and "* (no branch)" that is displayed in detached HEAD state
         // becomes "(detachedfrom" and "(nobranch)" respectively.
-        if ((strpos($branches[0], '(detachedfrom') === 0)
-            || (strpos($branches[0], '(HEADdetachedat') === 0)
-            || ($branches[0] === '(nobranch)')) {
+        if (
+            (strpos($branches[0], '(detachedfrom') === 0) ||
+            (strpos($branches[0], '(HEADdetachedat') === 0) ||
+            ($branches[0] === '(nobranch)')
+        ) {
             $branches = array_slice($branches, 1);
         }
 
@@ -270,19 +266,23 @@ class Repository
         $branches = $this->getClient()->run($this, "branch");
         $branches = explode("\n", $branches);
 
+        if ($branches[0] === '') {
+            return null;
+        }
+
         foreach ($branches as $branch) {
             if ($branch[0] === '*') {
-                if ((strpos($branch, '* (detached from ') === 0)
-                    || (strpos($branch, '* (HEAD detached at ') === 0)
-                    || ($branch === '* (no branch)')) {
+                if (
+                    (strpos($branch, '* (detached from ') === 0) ||
+                    (strpos($branch, '* (HEAD detached at ') === 0) ||
+                    ($branch === '* (no branch)')
+                ) {
                     return NULL;
                 }
 
                 return substr($branch, 2);
             }
         }
-
-        return NULL;
     }
 
     /**
@@ -319,7 +319,7 @@ class Repository
         $command = "tag";
 
         if ($message) {
-            $command .= " -a -m '$message'";
+            $command .= " -a -m \"$message\"";
         }
 
         $command .= " $tag";
@@ -672,7 +672,6 @@ class Repository
      * Set the Client
      *
      * @param Client $path Client instance
-     * @return $this
      */
     public function setClient(Client $client)
     {

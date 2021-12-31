@@ -3,26 +3,19 @@
 namespace Gitter\Tests;
 
 use Gitter\Client;
-use Gitter\Repository;
 use Gitter\Model\Symlink;
-use Gitter\Statitics\StatiticsInterface;
+use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
 
-class RepositoryTest extends \PHPUnit_Framework_TestCase
+class RepositoryTest extends TestCase
 {
     protected static $tmpdir;
-
     protected $client;
+    protected static $repositoriesCreated = false;
 
-    public static function setUpBeforeClass()
+    public static function setUpBeforeClass(): void
     {
-        if (getenv('TMP')) {
-            self::$tmpdir = getenv('TMP');
-        } elseif (getenv('TMPDIR')) {
-            self::$tmpdir = getenv('TMPDIR');
-        } else {
-           self::$tmpdir = '/tmp';
-        }
+        self::$tmpdir = sys_get_temp_dir();
 
         self::$tmpdir .= '/gitlist_' . md5(time() . mt_rand());
 
@@ -30,11 +23,17 @@ class RepositoryTest extends \PHPUnit_Framework_TestCase
         $fs->mkdir(self::$tmpdir);
 
         if (!is_writable(self::$tmpdir)) {
-            $this->markTestSkipped('There are no write permissions in order to create test repositories.');
+            self::markTestSkipped('There are no write permissions in order to create test repositories.');
         }
     }
 
-    public function setUp()
+    public static function tearDownAfterClass(): void
+    {
+        $fs = new Filesystem();
+        $fs->remove(self::$tmpdir);
+    }
+
+    public function setUp(): void
     {
         if (!is_writable(self::$tmpdir)) {
             $this->markTestSkipped('There are no write permissions in order to create test repositories.');
@@ -42,21 +41,28 @@ class RepositoryTest extends \PHPUnit_Framework_TestCase
 
         $path = getenv('GIT_CLIENT') ?: null;
         $this->client = new Client($path);
+
+        if (!self::$repositoriesCreated) {
+            self::$repositoriesCreated = true;
+            $this->client->createRepository(self::$tmpdir . '/testrepo');
+            $this->client->createRepository(self::$tmpdir . '/anothertestrepo');
+            $this->client->createRepository(self::$tmpdir . '/bigbadrepo');
+        }
     }
 
-    public function tearDown ()
+    public function tearDown(): void
     {
         \Mockery::close();
     }
 
-    public function testIsCreatingRepositoryFixtures()
+    public function testCreatingRepositoryFixtures()
     {
-        $a = $this->client->createRepository(self::$tmpdir . '/testrepo');
-        $b = $this->client->createRepository(self::$tmpdir . '/anothertestrepo');
-        $c = $this->client->createRepository(self::$tmpdir . '/bigbadrepo');
-        $this->assertRegExp("/nothing to commit/", $a->getClient()->run($a, 'status'));
-        $this->assertRegExp("/nothing to commit/", $b->getClient()->run($b, 'status'));
-        $this->assertRegExp("/nothing to commit/", $c->getClient()->run($c, 'status'));
+        $a = $this->client->getRepository(self::$tmpdir . '/testrepo');
+        $b = $this->client->getRepository(self::$tmpdir . '/anothertestrepo');
+        $c = $this->client->getRepository(self::$tmpdir . '/bigbadrepo');
+        $this->assertMatchesRegularExpression("/nothing to commit/", $a->getClient()->run($a, 'status'));
+        $this->assertMatchesRegularExpression("/nothing to commit/", $b->getClient()->run($b, 'status'));
+        $this->assertMatchesRegularExpression("/nothing to commit/", $c->getClient()->run($c, 'status'));
     }
 
     public function testIsConfiguratingRepository()
@@ -83,7 +89,7 @@ class RepositoryTest extends \PHPUnit_Framework_TestCase
         $repository = $this->client->getRepository(self::$tmpdir . '/testrepo');
         file_put_contents(self::$tmpdir . '/testrepo/test_file.txt', 'Your mother is so ugly, glCullFace always returns TRUE.');
         $repository->add('test_file.txt');
-        $this->assertRegExp("/new file:   test_file.txt/", $repository->getClient()->run($repository, 'status'));
+        $this->assertMatchesRegularExpression("/new file:   test_file.txt/", $repository->getClient()->run($repository, 'status'));
     }
 
     /**
@@ -99,9 +105,9 @@ class RepositoryTest extends \PHPUnit_Framework_TestCase
 
         $repository->add();
 
-        $this->assertRegExp("/new file:   test_file1.txt/", $repository->getClient()->run($repository, 'status'));
-        $this->assertRegExp("/new file:   test_file2.txt/", $repository->getClient()->run($repository, 'status'));
-        $this->assertRegExp("/new file:   test_file3.txt/", $repository->getClient()->run($repository, 'status'));
+        $this->assertMatchesRegularExpression("/new file:   test_file1.txt/", $repository->getClient()->run($repository, 'status'));
+        $this->assertMatchesRegularExpression("/new file:   test_file2.txt/", $repository->getClient()->run($repository, 'status'));
+        $this->assertMatchesRegularExpression("/new file:   test_file3.txt/", $repository->getClient()->run($repository, 'status'));
     }
 
     /**
@@ -117,9 +123,9 @@ class RepositoryTest extends \PHPUnit_Framework_TestCase
 
         $repository->addAll();
 
-        $this->assertRegExp("/new file:   test_file4.txt/", $repository->getClient()->run($repository, 'status'));
-        $this->assertRegExp("/new file:   test_file5.txt/", $repository->getClient()->run($repository, 'status'));
-        $this->assertRegExp("/new file:   test_file6.txt/", $repository->getClient()->run($repository, 'status'));
+        $this->assertMatchesRegularExpression("/new file:   test_file4.txt/", $repository->getClient()->run($repository, 'status'));
+        $this->assertMatchesRegularExpression("/new file:   test_file5.txt/", $repository->getClient()->run($repository, 'status'));
+        $this->assertMatchesRegularExpression("/new file:   test_file6.txt/", $repository->getClient()->run($repository, 'status'));
     }
 
     /**
@@ -135,9 +141,9 @@ class RepositoryTest extends \PHPUnit_Framework_TestCase
 
         $repository->add(array('test_file7.txt', 'test_file8.txt', 'test_file9.txt'));
 
-        $this->assertRegExp("/new file:   test_file7.txt/", $repository->getClient()->run($repository, 'status'));
-        $this->assertRegExp("/new file:   test_file8.txt/", $repository->getClient()->run($repository, 'status'));
-        $this->assertRegExp("/new file:   test_file9.txt/", $repository->getClient()->run($repository, 'status'));
+        $this->assertMatchesRegularExpression("/new file:   test_file7.txt/", $repository->getClient()->run($repository, 'status'));
+        $this->assertMatchesRegularExpression("/new file:   test_file8.txt/", $repository->getClient()->run($repository, 'status'));
+        $this->assertMatchesRegularExpression("/new file:   test_file9.txt/", $repository->getClient()->run($repository, 'status'));
     }
 
     /**
@@ -147,8 +153,8 @@ class RepositoryTest extends \PHPUnit_Framework_TestCase
     {
         $repository = $this->client->getRepository(self::$tmpdir . '/testrepo');
         $repository->commit("The truth unveiled\n\nThis is a proper commit body");
-        $this->assertRegExp("/The truth unveiled/", $repository->getClient()->run($repository, 'log'));
-        $this->assertRegExp("/This is a proper commit body/", $repository->getClient()->run($repository, 'log'));
+        $this->assertMatchesRegularExpression("/The truth unveiled/", $repository->getClient()->run($repository, 'log'));
+        $this->assertMatchesRegularExpression("/This is a proper commit body/", $repository->getClient()->run($repository, 'log'));
     }
 
     public function testIsCreatingBranches()
@@ -238,9 +244,9 @@ class RepositoryTest extends \PHPUnit_Framework_TestCase
             $this->assertEquals($commit->getParentsHash(), array());
             $this->assertInstanceOf('DateTime', $commit->getDate());
             $this->assertInstanceOf('DateTime', $commit->getCommiterDate());
-            $this->assertRegExp('/[a-f0-9]+/', $commit->getHash());
-            $this->assertRegExp('/[a-f0-9]+/', $commit->getShortHash());
-            $this->assertRegExp('/[a-f0-9]+/', $commit->getTreeHash());
+            $this->assertMatchesRegularExpression('/[a-f0-9]+/', $commit->getHash());
+            $this->assertMatchesRegularExpression('/[a-f0-9]+/', $commit->getShortHash());
+            $this->assertMatchesRegularExpression('/[a-f0-9]+/', $commit->getTreeHash());
         }
     }
 
@@ -270,10 +276,10 @@ class RepositoryTest extends \PHPUnit_Framework_TestCase
         foreach ($files as $file) {
             $this->assertTrue($file->isBlob());
             $this->assertInstanceOf('Gitter\Model\Blob', $file);
-            $this->assertRegExp('/test_file[0-9]*.txt/', $file->getName());
+            $this->assertMatchesRegularExpression('/test_file[0-9]*.txt/', $file->getName());
             $this->assertEquals($file->getSize(), '55');
             $this->assertEquals($file->getMode(), '100644');
-            $this->assertRegExp('/[a-f0-9]+/', $file->getHash());
+            $this->assertMatchesRegularExpression('/[a-f0-9]+/', $file->getHash());
         }
     }
 
@@ -284,10 +290,10 @@ class RepositoryTest extends \PHPUnit_Framework_TestCase
 
         foreach ($files as $file) {
             $this->assertEquals('blob', $file['type']);
-            $this->assertRegExp('/test_file[0-9]*.txt/', $file['name']);
+            $this->assertMatchesRegularExpression('/test_file[0-9]*.txt/', $file['name']);
             $this->assertEquals($file['size'], '55');
             $this->assertEquals($file['mode'], '100644');
-            $this->assertRegExp('/[a-f0-9]+/', $file['hash']);
+            $this->assertMatchesRegularExpression('/[a-f0-9]+/', $file['hash']);
         }
     }
 
@@ -441,9 +447,9 @@ class RepositoryTest extends \PHPUnit_Framework_TestCase
             $this->assertEquals($singleCommit->getCommiter()->getEmail(), 'luke@rebel.org');
             $this->assertInstanceOf('DateTime', $singleCommit->getDate());
             $this->assertInstanceOf('DateTime', $singleCommit->getCommiterDate());
-            $this->assertRegExp('/[a-f0-9]+/', $singleCommit->getHash());
-            $this->assertRegExp('/[a-f0-9]+/', $singleCommit->getShortHash());
-            $this->assertRegExp('/[a-f0-9]+/', $singleCommit->getTreeHash());
+            $this->assertMatchesRegularExpression('/[a-f0-9]+/', $singleCommit->getHash());
+            $this->assertMatchesRegularExpression('/[a-f0-9]+/', $singleCommit->getShortHash());
+            $this->assertMatchesRegularExpression('/[a-f0-9]+/', $singleCommit->getTreeHash());
 
             if ($singleCommit->getMessage() == 'The truth unveiled') {
                 $this->assertEquals($singleCommit->getBody(), 'This is a proper commit body');
@@ -460,7 +466,7 @@ class RepositoryTest extends \PHPUnit_Framework_TestCase
     public function testIsGettingBranchTree()
     {
         $repository = $this->client->getRepository(self::$tmpdir . '/testrepo');
-        $this->assertRegExp('/[a-f0-9]+/', $repository->getBranchTree('issue12'));
+        $this->assertMatchesRegularExpression('/[a-f0-9]+/', $repository->getBranchTree('issue12'));
     }
 
     public function testIsGettingBlame()
@@ -477,7 +483,7 @@ class RepositoryTest extends \PHPUnit_Framework_TestCase
         file_put_contents(self::$tmpdir . '/testrepo/test file10.txt', 'Your mother is so ugly, glCullFace always returns TRUE.');
         $repository->add('test file10.txt');
 
-        $this->assertRegExp("/new file:   test file10.txt/", $repository->getClient()->run($repository, 'status'));
+        $this->assertMatchesRegularExpression("/new file:   test file10.txt/", $repository->getClient()->run($repository, 'status'));
     }
 
     public function testCommitWithFileNameWithSpace()
@@ -491,9 +497,9 @@ class RepositoryTest extends \PHPUnit_Framework_TestCase
 
     public function testIsAddingSingleStatistics ()
     {
-        $statisticsMock = \Mockery::mock('Gitter\Statistics\StatiticsInterface');
+        $statisticsMock = \Mockery::mock('Gitter\Statistics\StatisticsInterface');
         $statisticsMock->shouldReceive('sortCommits')->once();
-        
+
         $repo = $this->client->createRepository(self::$tmpdir . '/teststatsrepo');
         $repo->addStatistics($statisticsMock);
         $repo->setCommitsHaveBeenParsed(true);
@@ -503,12 +509,6 @@ class RepositoryTest extends \PHPUnit_Framework_TestCase
             $repo->getStatistics(),
             'Failed to add single statistics'
         );
-    }
-
-    public static function tearDownAfterClass()
-    {
-        $fs = new Filesystem();
-        $fs->remove(self::$tmpdir);
     }
 
     private function getLogsForCommitWithFileNameWithSpace()

@@ -13,7 +13,6 @@ namespace Gitter;
 
 use Symfony\Component\Process\Process;
 use Symfony\Component\Process\ExecutableFinder;
-use Symfony\Component\Process\ProcessUtils;
 
 class Client
 {
@@ -67,7 +66,7 @@ class Client
             $command = '-c "color.ui"=false ' . $command;
         }
 
-        $process = new Process(ProcessUtils::escapeArgument($this->getPath()) . ' ' . $command, $repository->getPath());
+        $process = Process::fromShellCommandline('"' . $this->getPath() . '" ' . $command, $repository->getPath());
         $process->setTimeout(180);
         $process->run();
 
@@ -80,7 +79,7 @@ class Client
 
     public function getVersion()
     {
-        $process = new Process(ProcessUtils::escapeArgument($this->getPath()) . ' --version');
+        $process = Process::fromShellCommandline('"' . $this->getPath() . '" --version');
         $process->run();
 
         if (!$process->isSuccessful()) {
@@ -105,7 +104,6 @@ class Client
      * Set the current Git binary path
      *
      * @param string $path Path where the Git binary is located
-     * @return $this
      */
     protected function setPath($path)
     {
